@@ -142,7 +142,8 @@ final class IngredientIndex implements ServiceProviderInterface
         $name = trim($name);
         // Package sizes and optional notes are not part of the ingredient name.
         $name = preg_replace('/\([^)]*\)/u', '', $name) ?? $name;
-        $name = preg_replace('/^\s*(?:\d+(?:[.,]\d+)?(?:\/\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s*[-–]\s*(?:\d+(?:[.,]\d+)?(?:\/\d+)?|[¼½¾⅓⅔]))?(?:\s+\d+\/\d+)?\s*/u', '', $name) ?? $name;
+        $quantity = '(?:(?:\d+\s+)?\d+[/⁄]\d+|(?:\d+\s*)?[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:[.,]\d+)?)';
+        $name = preg_replace('~^\s*' . $quantity . '(?:\s*[-–]\s*' . $quantity . ')?\s*~u', '', $name) ?? $name;
         $name = preg_replace('/^(?:cups?|c\.?|tablespoons?|tbsp\.?|teaspoons?|tsp\.?|ounces?|oz\.?|pounds?|lbs?\.?|grams?|g|kilograms?|kg|ml|liters?|cloves?|cans?|packages?|pkg\.?|sticks?|slices?|bunches?)\b\.?\s+/iu', '', $name) ?? $name;
         $name = preg_replace('/^(?:(?:finely|roughly|coarsely)\s+|grated\s+|shredded\s+|chopped\s+|diced\s+|minced\s+|sliced\s+|melted\s+|raw\s+|fresh\s+|large\s+|small\s+)+/iu', '', $name) ?? $name;
         $name = preg_split('/[,;]|\s+to taste\b|\s+drained\b|\s+and diced\b|\s+& diced\b/iu', $name)[0] ?? $name;
