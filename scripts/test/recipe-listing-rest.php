@@ -160,7 +160,7 @@ try {
         ['Apple', 10, 'easy', 'Breakfast', 'American', ['Apple', 'Flour']],
         ['Banana', 20, 'medium', 'Breakfast', 'American', ['Banana', 'Flour']],
         ['Cherry', 5, 'hard', 'Dessert', 'French', ['Cherry']],
-        ['Date', 30, 'easy', 'Dessert', 'French', ['Flour']],
+        ['Date', 65, 'easy', 'Dessert', 'French', ['Flour']],
         ['Elderberry', null, null, 'Dessert', 'American', ['Apple', 'Banana']],
     ];
     foreach ($fixtures as [$name, $time, $difficulty, $course, $cuisine, $ingredients]) {
@@ -219,6 +219,7 @@ try {
     ], $cookie);
     listing_expect($combined['total'] === 2, 'Combined taxonomy filtering was wrong.');
     listing_expect(listing_titles($combined['html']) === ["{$prefix} Date", "{$prefix} Cherry"], 'Difficulty sorting was wrong.');
+    listing_expect(str_contains($combined['html'], '<dd>1 hr 5 min</dd>'), 'The listing did not format a duration over one hour.');
     $combined_page = listing_request('/recipes/?' . http_build_query([
         ...$base,
         'course' => $terms['course']['Dessert']['slug'],
