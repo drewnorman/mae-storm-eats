@@ -22,6 +22,11 @@ expect_ingredients(
     ['egg', 'flour', 'sour cream', 'summer squash'],
     'Ingredient extraction failed'
 );
+expect_ingredients(
+    IngredientIndex::extractNames(['1½ cup cornmeal', '1 ½ cups milk', '1 1/2 cups water', '1⁄2 tsp. cumin', '1½–2⅓ cups rice', '&frac12; cup sugar']),
+    ['cornmeal', 'cumin', 'milk', 'rice', 'sugar', 'water'],
+    'Ingredient extraction kept part of a fractional quantity'
+);
 
 $post_ids = [];
 $ingredient_term_ids = [];
@@ -169,21 +174,24 @@ try {
     expect_ingredients($parsed['ingredient_mode'], 'all', 'All ingredient mode was not recognized');
 
     $taxonomy = ContentTypes::TAXONOMY_INGREDIENT;
-    $obsolete = wp_insert_term('ingredient filter test obsolete', $taxonomy);
+    $obsolete = wp_insert_term('½ cup cornmeal', $taxonomy);
     $miscounted = wp_insert_term('ingredient filter test miscounted', $taxonomy);
     if (is_wp_error($obsolete) || is_wp_error($miscounted)) {
         throw new RuntimeException('Could not create stale ingredient fixtures.');
     }
     $ingredient_term_ids = [(int) $obsolete['term_id'], (int) $miscounted['term_id']];
-    wp_set_object_terms($post_ids[0], [$ingredient_term_ids[0]], $taxonomy, true);
+    update_post_meta($post_ids[0], RecipeMeta::META_STRUCTURED_DATA, ['ingredients' => ['2 eggs', '6 tbsp. flour', '1½ cup cornmeal']]);
+    wp_set_object_terms($post_ids[0], ['egg', 'flour', $ingredient_term_ids[0]], $taxonomy);
     $wpdb->update($wpdb->term_taxonomy, ['count' => 1], ['term_taxonomy_id' => (int) $miscounted['term_taxonomy_id']]);
     clean_term_cache($ingredient_term_ids, $taxonomy);
 
     $picker_names = static fn (): array => array_column(RecipeView::terms($taxonomy), 'name');
-    expect_ingredients(in_array('ingredient filter test obsolete', $picker_names(), true), true, 'Obsolete association fixture was missing');
+    expect_ingredients(in_array('½ cup cornmeal', $picker_names(), true), true, 'Obsolete association fixture was missing');
+    expect_ingredients(in_array('cornmeal', $picker_names(), true), false, 'The obsolete association fixture still used the canonical term');
     expect_ingredients(in_array('ingredient filter test miscounted', $picker_names(), true), true, 'Incorrect count fixture was missing');
     $index->backfill();
-    expect_ingredients(in_array('ingredient filter test obsolete', $picker_names(), true), false, 'Obsolete association remained in the picker');
+    expect_ingredients(in_array('½ cup cornmeal', $picker_names(), true), false, 'Obsolete association remained in the picker');
+    expect_ingredients(in_array('cornmeal', $picker_names(), true), true, 'The normalized ingredient did not appear in the picker');
     expect_ingredients(in_array('ingredient filter test miscounted', $picker_names(), true), false, 'Incorrect count kept an unused ingredient in the picker');
 
     update_post_meta($post_ids[0], RecipeMeta::META_STRUCTURED_DATA, ['ingredients' => ['2 eggs']]);

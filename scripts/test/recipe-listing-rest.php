@@ -141,7 +141,7 @@ try {
             'cuisine' => ['American', 'French'],
             'occasion' => ['Brunch'],
             'vibe' => ['Cozy'],
-            default => ['Apple', 'Banana', 'Cherry', 'Flour'],
+            default => ['Apple', 'Banana', 'Cherry', 'Flour', '豆腐'],
         };
         foreach ($names as $name) {
             $term = wp_insert_term("{$prefix} {$name}", $taxonomy);
@@ -161,7 +161,7 @@ try {
         ['Banana', 20, 'medium', 'Breakfast', 'American', ['Banana', 'Flour']],
         ['Cherry', 5, 'hard', 'Dessert', 'French', ['Cherry']],
         ['Date', 65, 'easy', 'Dessert', 'French', ['Flour']],
-        ['Elderberry', null, null, 'Dessert', 'American', ['Apple', 'Banana']],
+        ['Elderberry', null, null, 'Dessert', 'American', ['Apple', 'Banana', '豆腐']],
     ];
     foreach ($fixtures as [$name, $time, $difficulty, $course, $cuisine, $ingredients]) {
         $post = wp_insert_post([
@@ -243,6 +243,16 @@ try {
         'ingredient_mode' => 'all',
     ], $cookie);
     listing_expect($all['total'] === 1 && listing_titles($all['html']) === ["{$prefix} Apple"], 'All-ingredient filtering was wrong.');
+
+    $encoded_slug = $terms['ingredient']['豆腐']['slug'];
+    listing_expect(str_contains($encoded_slug, '%'), 'The ingredient fixture must use a percent-encoded slug.');
+    foreach ([[$encoded_slug], $encoded_slug, "{$prefix} 豆腐"] as $ingredient) {
+        $unicode = listing_data([...$base, 'ingredient' => $ingredient], $cookie);
+        listing_expect(
+            $unicode['total'] === 1 && listing_titles($unicode['html']) === ["{$prefix} Elderberry"],
+            'An ingredient with a percent-encoded slug did not match its recipe.'
+        );
+    }
 
     $more = listing_data([
         ...$base,

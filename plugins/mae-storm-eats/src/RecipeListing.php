@@ -105,20 +105,22 @@ final class RecipeListing implements ServiceProviderInterface
                 continue;
             }
 
-            $value = sanitize_text_field(wp_unslash($raw));
+            $value = trim(wp_unslash($raw));
             if ($value === '') {
                 continue;
             }
 
+            // WordPress slugs can contain percent-encoded characters.
+            $slug = sanitize_title($value);
             if ($legacy_ingredient) {
-                $term = get_term_by('slug', $value, ContentTypes::TAXONOMY_INGREDIENT);
+                $term = get_term_by('slug', $slug, ContentTypes::TAXONOMY_INGREDIENT);
                 if (! $term instanceof \WP_Term) {
-                    $term = get_term_by('name', $value, ContentTypes::TAXONOMY_INGREDIENT);
+                    $term = get_term_by('name', sanitize_text_field($value), ContentTypes::TAXONOMY_INGREDIENT);
                 }
-                $value = $term instanceof \WP_Term ? $term->slug : sanitize_title($value);
+                $slug = $term instanceof \WP_Term ? $term->slug : $slug;
             }
 
-            $selected['ingredient'][] = sanitize_title($value);
+            $selected['ingredient'][] = $slug;
         }
         $selected['ingredient'] = array_values(array_unique($selected['ingredient']));
 
