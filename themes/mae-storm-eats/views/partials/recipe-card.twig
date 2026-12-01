@@ -3,7 +3,7 @@
     {% if post.thumbnail %}
       <img class="recipe-card__image" src="{{ post.thumbnail.src('medium_large') }}" alt="" loading="lazy">
     {% else %}
-      <span class="recipe-card__placeholder" aria-hidden="true"></span>
+      <img class="recipe-card__image" src="{{ function('get_template_directory_uri') }}/assets/src/images/recipe-placeholder.webp" alt="" loading="lazy">
     {% endif %}
   </a>
   <div class="recipe-card__info">

@@ -343,13 +343,8 @@
     @apply flex flex-col-reverse;
   }
 
-  .recipe-card__image,
-  .recipe-card__placeholder {
+  .recipe-card__image {
     @apply block aspect-[1.76/1] w-full border-[5px] border-coral object-cover;
-  }
-
-  .recipe-card__placeholder {
-    @apply bg-cream;
   }
 
   .recipe-meta {
@@ -404,11 +399,6 @@
 
   .recipe-grid[data-recipe-view="list"] .recipe-card__info {
     @apply flex-col gap-3;
-  }
-
-  .recipe-grid[data-recipe-view="list"] .recipe-card__image,
-  .recipe-grid[data-recipe-view="list"] .recipe-card__placeholder {
-    @apply aspect-[1.76/1];
   }
 
   .recipe-grid[data-recipe-view="list"] .recipe-meta {

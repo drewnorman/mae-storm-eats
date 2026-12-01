@@ -49,6 +49,8 @@
             </div>
           {% endif %}
         </div>
+      {% else %}
+        <img class="recipe-hero__image" src="{{ function('get_template_directory_uri') }}/assets/src/images/recipe-placeholder.webp" alt="">
       {% endif %}
     </header>
 

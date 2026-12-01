@@ -18,18 +18,18 @@ while IFS= read -r -d '' file; do
       ;;
   esac
 
-  if [[ -s "$file" ]]; then
-    if [[ "$(tail -c 1 "$file")" != "" ]]; then
-      echo "Missing final newline: $file"
-      status=1
-    fi
+  if ! grep -Iq '' "$file"; then
+    continue
   fi
 
-  if [[ "$file" != *.md ]]; then
-    if grep -Iq . "$file" && grep -n '[[:blank:]]$' "$file" >/dev/null; then
-      echo "Trailing whitespace: $file"
-      status=1
-    fi
+  if [[ "$(tail -c 1 "$file")" != "" ]]; then
+    echo "Missing final newline: $file"
+    status=1
+  fi
+
+  if [[ "$file" != *.md ]] && grep -n '[[:blank:]]$' "$file" >/dev/null; then
+    echo "Trailing whitespace: $file"
+    status=1
   fi
 done < <(git ls-files -z --cached --others --exclude-standard)
 
