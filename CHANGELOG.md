@@ -9,7 +9,6 @@ the same release tag.
 
 ### Bug Fixes
 
-* **theme:** use an optimized recipe placeholder image ([98e004f](https://github.com/drewnorman/mae-storm-eats/commit/98e004fe765036f12b4f89fccbbf4eb00d4ea97c))
 * **theme:** use an optimized recipe placeholder image ([a5ba1eb](https://github.com/drewnorman/mae-storm-eats/commit/a5ba1eb15ad3aef48ed18b2f09db5f1ae486be68))
 
 ## [0.10.2](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.1...v0.10.2) (2026-12-01)
