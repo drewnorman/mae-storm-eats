@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace MaeStorm\Eats;
 
-final class RecipeBackfill implements ServiceProviderInterface
+final class RecipeBackfill
 {
-    public const IMAGE_HOOK = 'mae_storm_eats_backfill_images';
-    private const IMAGE_QUEUE_OPTION = 'mae_storm_eats_image_backfill_queue';
-
-    public function register(): void
+    public static function clearImageQueue(): void
     {
-        add_action(self::IMAGE_HOOK, [$this, 'processImages']);
+        wp_clear_scheduled_hook('mae_storm_eats_backfill_images');
+        delete_option('mae_storm_eats_image_backfill_queue');
     }
 
     public function migrate(): void
     {
-        $image_queue = [];
         $recipe_ids = get_posts([
             'post_type' => ContentTypes::POST_TYPE_RECIPE,
             'post_status' => 'any',
@@ -44,39 +41,7 @@ final class RecipeBackfill implements ServiceProviderInterface
             }
 
             $this->useExistingReviewPhoto($recipe_id);
-
-            if (! has_post_thumbnail($recipe_id) && (new RecipeImages())->schemaImageUrl($recipe_id) !== '') {
-                $image_queue[] = $recipe_id;
-            }
         }
-
-        if ($image_queue !== []) {
-            update_option(self::IMAGE_QUEUE_OPTION, array_values(array_unique($image_queue)), false);
-            $this->scheduleImageBatch();
-        }
-    }
-
-    public function processImages(): void
-    {
-        $queue = array_values(array_map('absint', (array) get_option(self::IMAGE_QUEUE_OPTION, [])));
-        $batch = array_splice($queue, 0, 10);
-
-        foreach ($batch as $recipe_id) {
-            $result = (new RecipeImages())->useSchemaFallback($recipe_id);
-            if (is_wp_error($result)) {
-                $errors = (array) get_post_meta($recipe_id, RecipeMeta::META_IMPORT_ERRORS, true);
-                $errors[] = 'The schema.org recipe image could not be backfilled: ' . $result->get_error_message();
-                update_post_meta($recipe_id, RecipeMeta::META_IMPORT_ERRORS, array_values(array_unique($errors)));
-            }
-        }
-
-        if ($queue === []) {
-            delete_option(self::IMAGE_QUEUE_OPTION);
-            return;
-        }
-
-        update_option(self::IMAGE_QUEUE_OPTION, $queue, false);
-        $this->scheduleImageBatch();
     }
 
     /** @return array<string,mixed> */
@@ -120,13 +85,6 @@ final class RecipeBackfill implements ServiceProviderInterface
                     return;
                 }
             }
-        }
-    }
-
-    private function scheduleImageBatch(): void
-    {
-        if (! wp_next_scheduled(self::IMAGE_HOOK)) {
-            wp_schedule_single_event(time() + 5, self::IMAGE_HOOK);
         }
     }
 }

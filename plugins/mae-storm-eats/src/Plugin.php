@@ -27,7 +27,6 @@ final class Plugin
             new HeicUploadConverter(),
             new IngredientIndex(),
             new ReviewMeta(),
-            new RecipeBackfill(),
             new AdminReview(),
             new AdminBrowserImport(),
             new BrowserImport(),

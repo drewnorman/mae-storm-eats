@@ -9,11 +9,14 @@ use MaeStorm\Eats\ContentTypes;
 use MaeStorm\Eats\RecipeMeta;
 
 /** @return array{status:int,body:string,headers:list<string>} */
-function listing_request(string $path, string $cookie = '', ?array $post = null): array
+function listing_request(string $path, string $cookie = '', ?array $post = null, string $nonce = ''): array
 {
     $headers = "Host: wordpress.mae-storm-eats.localhost\r\n";
     if ($cookie !== '') {
         $headers .= "Cookie: {$cookie}\r\n";
+    }
+    if ($nonce !== '') {
+        $headers .= "X-WP-Nonce: {$nonce}\r\n";
     }
     if ($post !== null) {
         $headers .= "Content-Type: application/x-www-form-urlencoded\r\n";
@@ -100,6 +103,25 @@ function listing_titles(string $html): array
 $route = '/wp-json/mae-storm-eats/v1/recipe-list';
 listing_expect(listing_request($route)['status'] === 401, 'The recipe listing endpoint exposed private data.');
 $cookie = listing_access_cookie();
+$admin = get_user_by('login', getenv('MAE_STORM_EATS_DEV_ADMIN_USER') ?: 'admin');
+listing_expect($admin instanceof WP_User, 'The local administrator account is missing.');
+$sessions = WP_Session_Tokens::get_instance($admin->ID);
+$expiration = time() + HOUR_IN_SECONDS;
+$token = $sessions->create($expiration);
+try {
+    $admin_cookie = LOGGED_IN_COOKIE . '=' . rawurlencode(wp_generate_auth_cookie($admin->ID, $expiration, 'logged_in', $token));
+    $admin_page = listing_request('/recipes/', $admin_cookie);
+    listing_expect($admin_page['status'] === 200, 'The recipe archive rejected the WordPress login cookie.');
+    listing_expect(
+        (bool) preg_match('/data-recipe-ajax-nonce="([^"]+)"/', $admin_page['body'], $nonce),
+        'The WordPress session did not receive a recipe listing nonce.'
+    );
+    listing_expect(listing_request($route, $admin_cookie)['status'] === 401, 'A cookie alone should not authenticate a WordPress REST request.');
+    listing_expect(listing_request($route, $admin_cookie, null, $nonce[1])['status'] === 200, 'The listing rejected the WordPress session and nonce.');
+    listing_expect(listing_request($route, $admin_cookie, null, 'expired')['status'] === 403, 'The listing accepted an invalid REST nonce.');
+} finally {
+    $sessions->destroy($token);
+}
 $prefix = 'AjaxFixture2026';
 $original_page_size = get_option('posts_per_page');
 $terms = [];
@@ -138,7 +160,7 @@ try {
         ['Apple', 10, 'easy', 'Breakfast', 'American', ['Apple', 'Flour']],
         ['Banana', 20, 'medium', 'Breakfast', 'American', ['Banana', 'Flour']],
         ['Cherry', 5, 'hard', 'Dessert', 'French', ['Cherry']],
-        ['Date', 30, 'easy', 'Dessert', 'French', ['Flour']],
+        ['Date', 65, 'easy', 'Dessert', 'French', ['Flour']],
         ['Elderberry', null, null, 'Dessert', 'American', ['Apple', 'Banana']],
     ];
     foreach ($fixtures as [$name, $time, $difficulty, $course, $cuisine, $ingredients]) {
@@ -197,6 +219,7 @@ try {
     ], $cookie);
     listing_expect($combined['total'] === 2, 'Combined taxonomy filtering was wrong.');
     listing_expect(listing_titles($combined['html']) === ["{$prefix} Date", "{$prefix} Cherry"], 'Difficulty sorting was wrong.');
+    listing_expect(str_contains($combined['html'], '<dd>1 hr 5 min</dd>'), 'The listing did not format a duration over one hour.');
     $combined_page = listing_request('/recipes/?' . http_build_query([
         ...$base,
         'course' => $terms['course']['Dessert']['slug'],

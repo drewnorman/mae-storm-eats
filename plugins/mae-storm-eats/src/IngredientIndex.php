@@ -59,7 +59,7 @@ final class IngredientIndex implements ServiceProviderInterface
         return true;
     }
 
-    /** Reindexes every recipe in bounded queries; safe to repeat. */
+    /** Reindexes every recipe and refreshes the counts used by the filter picker. */
     public function backfill(): int
     {
         $count = 0;
@@ -80,6 +80,16 @@ final class IngredientIndex implements ServiceProviderInterface
             }
             ++$page;
         } while ($page <= $query->max_num_pages);
+
+        $term_taxonomy_ids = get_terms([
+            'taxonomy' => ContentTypes::TAXONOMY_INGREDIENT,
+            'hide_empty' => false,
+            'fields' => 'tt_ids',
+        ]);
+        if (is_wp_error($term_taxonomy_ids)) {
+            throw new RuntimeException($term_taxonomy_ids->get_error_message());
+        }
+        wp_update_term_count_now($term_taxonomy_ids, ContentTypes::TAXONOMY_INGREDIENT);
 
         return $count;
     }

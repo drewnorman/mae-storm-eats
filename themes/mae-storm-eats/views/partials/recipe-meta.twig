@@ -1,4 +1,10 @@
 {% set total_time = total_time|default(post.meta('_mae_storm_eats_recipe_total_time_minutes')) %}
+{% set displayed_time = 'N/A' %}
+{% if total_time > 0 and total_time matches '/^\\d+$/' %}
+  {% set hours = total_time // 60 %}
+  {% set minutes = total_time % 60 %}
+  {% set displayed_time = [hours ? hours ~ ' hr' : '', minutes ? minutes ~ ' min' : '']|filter(part => part)|join(' ') %}
+{% endif %}
 {% set recipe_yield = recipe_yield|default(post.meta('_mae_storm_eats_recipe_servings'))|trim %}
 {% set displayed_yield = recipe_yield matches '/^\\d+(?:\\.\\d+)?$/' ? recipe_yield ~ ' servings' : recipe_yield %}
 
@@ -6,7 +12,7 @@
   <div class="recipe-meta__item">
     <dt class="sr-only">Total time</dt>
     <img class="recipe-meta__time-icon" src="{{ function('get_template_directory_uri') }}/assets/src/images/time.svg" alt="">
-    <dd>{{ total_time ? total_time ~ ' min' : 'N/A' }}</dd>
+    <dd>{{ displayed_time }}</dd>
   </div>
   <div class="recipe-meta__item">
     <dt class="sr-only">Recipe yield</dt>

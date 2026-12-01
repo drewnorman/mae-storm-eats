@@ -206,7 +206,6 @@ final class BrowserImport implements ServiceProviderInterface
         );
         if ($errors === []) {
             $store->completeRecipe($pin_id, $recipe_id, $source_url);
-            (new RecipeImages())->useSchemaFallback($recipe_id);
         } else {
             $store->fail($pin_id, 'recipe', implode(' ', $errors));
         }

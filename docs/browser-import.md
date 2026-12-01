@@ -29,8 +29,9 @@ Choose **Import next 25** under Import recipes from any browser tab. WordPress
 returns up to 25 pending saved pins. The extension opens each saved pin URL in
 an inactive hidden tab, captures its outbound recipe URL, closes the tab, and
 waits before visiting the next pin (see Recovery and throttling for the
-pacing). WordPress fetches the outbound site, extracts Recipe JSON-LD, creates
-the candidate, and imports its schema image without contacting Pinterest.
+pacing). WordPress fetches the outbound site, extracts Recipe JSON-LD, and creates
+the candidate. It records the source image URL for reference. The first owner
+review photo can become the featured image when the recipe has none.
 
 ### 3. Import reviews and photos
 

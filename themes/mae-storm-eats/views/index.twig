@@ -3,7 +3,7 @@
 {% block content %}
   <section class="page-shell pb-20">
     <div class="search-panel">
-      <form method="get" action="{{ recipe_archive_url }}" role="search" data-recipe-filters{% if recipe_ajax_url %} data-recipe-ajax-endpoint="{{ recipe_ajax_url }}"{% endif %}>
+      <form method="get" action="{{ recipe_archive_url }}" role="search" data-recipe-filters{% if recipe_ajax_url %} data-recipe-ajax-endpoint="{{ recipe_ajax_url }}"{% endif %}{% if recipe_ajax_nonce %} data-recipe-ajax-nonce="{{ recipe_ajax_nonce }}"{% endif %}>
         <div class="recipe-search">
           <label class="sr-only" for="recipe-search">Search recipes</label>
           <input id="recipe-search" class="recipe-search__input" type="search" name="s" value="{{ search_query }}" placeholder="Spicy Braised Tofu">

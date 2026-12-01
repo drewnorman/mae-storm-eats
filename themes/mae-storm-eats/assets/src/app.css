@@ -439,6 +439,12 @@
     @apply mt-8 flex justify-center;
   }
 
+  .recipe-pagination,
+  .recipe-loading-status,
+  .recipe-loading-retry {
+    overflow-anchor: none;
+  }
+
   .recipe-pagination[hidden] {
     display: none;
   }

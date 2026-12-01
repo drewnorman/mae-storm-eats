@@ -8,6 +8,7 @@ require '/var/www/html/wp-load.php';
 use MaeStorm\Eats\ContentTypes;
 use MaeStorm\Eats\IngredientIndex;
 use MaeStorm\Eats\RecipeMeta;
+use MaeStorm\Eats\RecipeView;
 
 function expect_ingredients(mixed $actual, mixed $expected, string $message): void
 {
@@ -23,6 +24,7 @@ expect_ingredients(
 );
 
 $post_ids = [];
+$ingredient_term_ids = [];
 $course = wp_insert_term('Ingredient filter test course', ContentTypes::TAXONOMY_COURSE);
 if (is_wp_error($course)) {
     throw new RuntimeException($course->get_error_message());
@@ -165,10 +167,36 @@ try {
     $parsed = mae_storm_eats_selected_recipe_filters();
     expect_ingredients($parsed['ingredient'], ['egg', 'flour'], 'Multiple ingredient links were not recognized');
     expect_ingredients($parsed['ingredient_mode'], 'all', 'All ingredient mode was not recognized');
+
+    $taxonomy = ContentTypes::TAXONOMY_INGREDIENT;
+    $obsolete = wp_insert_term('ingredient filter test obsolete', $taxonomy);
+    $miscounted = wp_insert_term('ingredient filter test miscounted', $taxonomy);
+    if (is_wp_error($obsolete) || is_wp_error($miscounted)) {
+        throw new RuntimeException('Could not create stale ingredient fixtures.');
+    }
+    $ingredient_term_ids = [(int) $obsolete['term_id'], (int) $miscounted['term_id']];
+    wp_set_object_terms($post_ids[0], [$ingredient_term_ids[0]], $taxonomy, true);
+    $wpdb->update($wpdb->term_taxonomy, ['count' => 1], ['term_taxonomy_id' => (int) $miscounted['term_taxonomy_id']]);
+    clean_term_cache($ingredient_term_ids, $taxonomy);
+
+    $picker_names = static fn (): array => array_column(RecipeView::terms($taxonomy), 'name');
+    expect_ingredients(in_array('ingredient filter test obsolete', $picker_names(), true), true, 'Obsolete association fixture was missing');
+    expect_ingredients(in_array('ingredient filter test miscounted', $picker_names(), true), true, 'Incorrect count fixture was missing');
+    $index->backfill();
+    expect_ingredients(in_array('ingredient filter test obsolete', $picker_names(), true), false, 'Obsolete association remained in the picker');
+    expect_ingredients(in_array('ingredient filter test miscounted', $picker_names(), true), false, 'Incorrect count kept an unused ingredient in the picker');
+
+    update_post_meta($post_ids[0], RecipeMeta::META_STRUCTURED_DATA, ['ingredients' => ['2 eggs']]);
+    expect_ingredients(in_array('flour', $picker_names(), true), true, 'Ingredient disappeared while still used by a published recipe');
+    wp_update_post(['ID' => $post_ids[2], 'post_status' => 'draft']);
+    expect_ingredients(in_array('flour', $picker_names(), true), false, 'Draft-only ingredient remained in the picker');
 } finally {
     unset($_GET['ingredient'], $_GET['ingredient_mode']);
     foreach ($post_ids as $post_id) {
         wp_delete_post($post_id, true);
+    }
+    foreach ($ingredient_term_ids as $term_id) {
+        wp_delete_term($term_id, ContentTypes::TAXONOMY_INGREDIENT);
     }
     wp_delete_term((int) $course['term_id'], ContentTypes::TAXONOMY_COURSE);
     wp_delete_term((int) $occasion['term_id'], ContentTypes::TAXONOMY_OCCASION);

@@ -496,11 +496,16 @@ function bootRecipeListing(): void {
       if (cards.length === 0) throw new Error("Recipe page was empty");
       cards.forEach((card) => results.append(document.importNode(card, true)));
 
-      const following = page.querySelector<HTMLAnchorElement>(
-        "[data-recipe-next-page]",
-      );
+      const following = page
+        .querySelector(
+          "[data-recipe-pagination]:not([hidden]) [data-recipe-next-page]",
+        )
+        ?.getAttribute("href");
       if (following) {
-        nextLink.href = new URL(following.href, requestUrl).toString();
+        nextLink.href = new URL(
+          following,
+          response.url || requestUrl,
+        ).toString();
         setNextLinkView();
         status.textContent = `${cards.length} more recipes loaded.`;
       } else {
@@ -595,6 +600,11 @@ function bootAjaxRecipeListing(parts: {
   const ingredientSelect = form.querySelector<HTMLSelectElement>(
     '[name="ingredient[]"]',
   );
+  const headers = new Headers();
+  const nonce = form.dataset.recipeAjaxNonce;
+  if (nonce && new URL(endpoint).origin === window.location.origin) {
+    headers.set("X-WP-Nonce", nonce);
+  }
   let currentUrl = new URL(window.location.href);
   let currentPage = Number(results.dataset.recipePage ?? 1);
   let pages = Number(results.dataset.recipePages ?? 1);
@@ -827,11 +837,18 @@ function bootAjaxRecipeListing(parts: {
     try {
       const response = await fetch(apiUrl(currentUrl, page), {
         credentials: "same-origin",
+        headers,
         signal,
       });
       if (id !== requestId) return;
-      if (response.status === 401) {
-        window.location.assign(currentUrl.toString());
+      if (
+        response.status === 401 ||
+        (response.status === 403 && headers.has("X-WP-Nonce"))
+      ) {
+        status.textContent = "Refresh the page to restore recipe access.";
+        retry.textContent = "Refresh recipe access";
+        retry.hidden = false;
+        retryAction = () => window.location.assign(currentUrl.toString());
         return;
       }
       if (!response.ok) throw new Error("Recipe listing request failed");
@@ -981,7 +998,8 @@ function bootAjaxRecipeListing(parts: {
           entries.some((entry) => entry.isIntersecting) &&
           !pagination.hidden &&
           !controller &&
-          !loadingMore
+          !loadingMore &&
+          !retryAction
         ) {
           void fetchPage(currentPage + 1, true);
         }
