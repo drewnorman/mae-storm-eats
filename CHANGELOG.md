@@ -4,6 +4,17 @@ All notable changes to the backend, theme, plugin, and private Firefox extension
 are documented here. These components share one version and must be used from
 the same release tag.
 
+## [0.10.1](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.0...v0.10.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **import:** stop downloading source recipe images ([fe93965](https://github.com/drewnorman/mae-storm-eats/commit/fe939654cf704180872452adcb7397f87fcbdd86))
+* polish recipe browsing and imports ([254dbfe](https://github.com/drewnorman/mae-storm-eats/commit/254dbfe9b2df30160510d9a762d820b930519fea))
+* **recipes:** reconcile stale ingredient filter entries ([bbe139b](https://github.com/drewnorman/mae-storm-eats/commit/bbe139b67534c408840d8a5533b021011aeec052))
+* **theme:** display recipe durations in hours and minutes ([eee30d1](https://github.com/drewnorman/mae-storm-eats/commit/eee30d1a46097986dfd7f64bae7937e8eac5244e))
+* **theme:** preserve scroll when loading more recipes ([d35521a](https://github.com/drewnorman/mae-storm-eats/commit/d35521a61da4452fa91265bd4b2e54afe81ae482))
+
 ## [0.10.0](https://github.com/drewnorman/mae-storm-eats/compare/v0.9.0...v0.10.0) (2026-11-08)
 
 
