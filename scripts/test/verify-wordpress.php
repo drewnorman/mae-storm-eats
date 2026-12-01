@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use MaeStorm\Eats\Activation;
+use MaeStorm\Eats\BrowserImport;
+use MaeStorm\Eats\PinImportStore;
+use MaeStorm\Eats\RecipeMeta;
+
 chdir('/var/www/html');
 require '/var/www/html/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -107,6 +112,73 @@ if (! $import_user instanceof WP_User) {
         } finally {
             WP_Application_Passwords::delete_application_password($import_user->ID, $application_password_uuid);
         }
+    }
+}
+
+$pin_id = (string) random_int(1_000_000, 9_999_999);
+$source_url = "https://1.1.1.1/recipe-{$pin_id}";
+$image_url = "{$source_url}.jpg";
+$requested_urls = [];
+$intercept_source = static function (mixed $response, array $args, string $url) use ($source_url, $image_url, &$requested_urls): array|WP_Error {
+    $requested_urls[] = $url;
+    if ($url !== $source_url) {
+        return new WP_Error('unexpected_smoke_request', 'The importer requested an unexpected URL.');
+    }
+
+    return [
+        'response' => ['code' => 200, 'message' => 'OK'],
+        'body' => '<script type="application/ld+json">' . wp_json_encode([
+            '@type' => 'Recipe',
+            'name' => 'Source image smoke recipe',
+            'image' => $image_url,
+            'recipeIngredient' => ['1 cup water'],
+            'recipeInstructions' => ['Boil.'],
+        ]) . '</script>',
+    ];
+};
+$recipe_id = 0;
+$legacy_image_hook = 'mae_storm_eats_backfill_images';
+$legacy_queue_option = 'mae_storm_eats_image_backfill_queue';
+add_filter('pre_http_request', $intercept_source, 10, 3);
+try {
+    $request = new WP_REST_Request('POST');
+    $request->set_url_params(['pin_id' => $pin_id]);
+    $request->set_header('Content-Type', 'application/json');
+    $request->set_body(wp_json_encode([
+        'pin_url' => "https://www.pinterest.com/pin/{$pin_id}/",
+        'source_url' => $source_url,
+    ]));
+    $result = (new BrowserImport())->resolve($request);
+    $recipe_id = (int) ((new PinImportStore())->get($pin_id)['recipe_id'] ?? 0);
+    if (! $result instanceof WP_REST_Response || ($result->get_data()['status'] ?? '') !== 'complete' || ! $recipe_id) {
+        $failures[] = 'The source recipe import did not complete.';
+    } else {
+        if ((get_post_meta($recipe_id, RecipeMeta::META_IMAGES, true)[0]['url'] ?? '') !== $image_url) {
+            $failures[] = 'The source image reference was lost.';
+        }
+        update_option('mae_storm_eats_schema_version', 4);
+        update_option($legacy_queue_option, [$recipe_id]);
+        wp_schedule_single_event(time() + HOUR_IN_SECONDS, $legacy_image_hook);
+        Activation::upgrade();
+        do_action($legacy_image_hook);
+        if (wp_next_scheduled($legacy_image_hook) !== false || get_option($legacy_queue_option) !== false) {
+            $failures[] = 'The old image backfill survived the plugin upgrade.';
+        }
+        if (has_post_thumbnail($recipe_id) || get_attached_media('image', $recipe_id) !== []) {
+            $failures[] = 'The source recipe import attached an image.';
+        }
+    }
+    if ($requested_urls !== [$source_url]) {
+        $failures[] = 'The source recipe import or upgrade attempted an image download.';
+    }
+} finally {
+    remove_filter('pre_http_request', $intercept_source, 10);
+    if ($recipe_id) {
+        wp_delete_post($recipe_id, true);
+    }
+    $pin_record_id = (new PinImportStore())->find($pin_id);
+    if ($pin_record_id) {
+        wp_delete_post($pin_record_id, true);
     }
 }
 

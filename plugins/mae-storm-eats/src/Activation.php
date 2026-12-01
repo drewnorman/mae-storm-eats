@@ -6,7 +6,7 @@ namespace MaeStorm\Eats;
 
 final class Activation
 {
-    private const SCHEMA_VERSION = 4;
+    private const SCHEMA_VERSION = 5;
     private const MINIMUM_PHP_VERSION = '8.3.0';
     private const MINIMUM_WORDPRESS_VERSION = '6.5';
 
@@ -56,9 +56,21 @@ final class Activation
 
     public static function upgrade(): void
     {
-        if ((int) get_option('mae_storm_eats_schema_version', 0) >= self::SCHEMA_VERSION) {
+        $version = (int) get_option('mae_storm_eats_schema_version', 0);
+        if ($version >= self::SCHEMA_VERSION) {
             return;
         }
+
+        if ($version < 4) {
+            self::backfillImportsAndReviews();
+        }
+
+        RecipeBackfill::clearImageQueue();
+        update_option('mae_storm_eats_schema_version', self::SCHEMA_VERSION, false);
+    }
+
+    private static function backfillImportsAndReviews(): void
+    {
         add_role('recipe_importer', __('Recipe Importer', 'mae-storm-eats'), [
             'read' => true,
             BrowserImport::CAPABILITY => true,
@@ -78,7 +90,6 @@ final class Activation
         }
         (new RecipeBackfill())->migrate();
         self::backfillPinImports();
-        update_option('mae_storm_eats_schema_version', self::SCHEMA_VERSION, false);
     }
 
     private static function backfillPinImports(): void
