@@ -102,6 +102,9 @@ $context['recipe_total_pages'] = (int) ($GLOBALS['wp_query']->max_num_pages ?? 1
 $context['recipe_ajax_url'] = is_post_type_archive(ContentTypes::POST_TYPE_RECIPE) || is_search() || is_home()
   ? rest_url('mae-storm-eats/v1/recipe-list')
   : '';
+$context['recipe_ajax_nonce'] = $context['recipe_ajax_url'] && is_user_logged_in()
+  ? wp_create_nonce('wp_rest')
+  : '';
 $context['ingredient_terms'] = RecipeView::terms(ContentTypes::TAXONOMY_INGREDIENT);
 $context['recipe_filters'] = [
   [

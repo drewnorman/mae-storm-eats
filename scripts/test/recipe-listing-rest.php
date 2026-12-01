@@ -9,11 +9,14 @@ use MaeStorm\Eats\ContentTypes;
 use MaeStorm\Eats\RecipeMeta;
 
 /** @return array{status:int,body:string,headers:list<string>} */
-function listing_request(string $path, string $cookie = '', ?array $post = null): array
+function listing_request(string $path, string $cookie = '', ?array $post = null, string $nonce = ''): array
 {
     $headers = "Host: wordpress.mae-storm-eats.localhost\r\n";
     if ($cookie !== '') {
         $headers .= "Cookie: {$cookie}\r\n";
+    }
+    if ($nonce !== '') {
+        $headers .= "X-WP-Nonce: {$nonce}\r\n";
     }
     if ($post !== null) {
         $headers .= "Content-Type: application/x-www-form-urlencoded\r\n";
@@ -100,6 +103,25 @@ function listing_titles(string $html): array
 $route = '/wp-json/mae-storm-eats/v1/recipe-list';
 listing_expect(listing_request($route)['status'] === 401, 'The recipe listing endpoint exposed private data.');
 $cookie = listing_access_cookie();
+$admin = get_user_by('login', getenv('MAE_STORM_EATS_DEV_ADMIN_USER') ?: 'admin');
+listing_expect($admin instanceof WP_User, 'The local administrator account is missing.');
+$sessions = WP_Session_Tokens::get_instance($admin->ID);
+$expiration = time() + HOUR_IN_SECONDS;
+$token = $sessions->create($expiration);
+try {
+    $admin_cookie = LOGGED_IN_COOKIE . '=' . rawurlencode(wp_generate_auth_cookie($admin->ID, $expiration, 'logged_in', $token));
+    $admin_page = listing_request('/recipes/', $admin_cookie);
+    listing_expect($admin_page['status'] === 200, 'The recipe archive rejected the WordPress login cookie.');
+    listing_expect(
+        (bool) preg_match('/data-recipe-ajax-nonce="([^"]+)"/', $admin_page['body'], $nonce),
+        'The WordPress session did not receive a recipe listing nonce.'
+    );
+    listing_expect(listing_request($route, $admin_cookie)['status'] === 401, 'A cookie alone should not authenticate a WordPress REST request.');
+    listing_expect(listing_request($route, $admin_cookie, null, $nonce[1])['status'] === 200, 'The listing rejected the WordPress session and nonce.');
+    listing_expect(listing_request($route, $admin_cookie, null, 'expired')['status'] === 403, 'The listing accepted an invalid REST nonce.');
+} finally {
+    $sessions->destroy($token);
+}
 $prefix = 'AjaxFixture2026';
 $original_page_size = get_option('posts_per_page');
 $terms = [];
