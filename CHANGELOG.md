@@ -4,6 +4,13 @@ All notable changes to the backend, theme, plugin, and private Firefox extension
 are documented here. These components share one version and must be used from
 the same release tag.
 
+## [0.10.2](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.1...v0.10.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **recipes:** normalize quantities and preserve ingredient slugs ([c866732](https://github.com/drewnorman/mae-storm-eats/commit/c866732086d653ff66323e12e78ef67272387d03))
+
 ## [0.10.1](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.0...v0.10.1) (2026-12-01)
 
 
