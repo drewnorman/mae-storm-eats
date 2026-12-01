@@ -4,6 +4,13 @@ All notable changes to the backend, theme, plugin, and private Firefox extension
 are documented here. These components share one version and must be used from
 the same release tag.
 
+## [0.10.3](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.2...v0.10.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **theme:** use an optimized recipe placeholder image ([a5ba1eb](https://github.com/drewnorman/mae-storm-eats/commit/a5ba1eb15ad3aef48ed18b2f09db5f1ae486be68))
+
 ## [0.10.2](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.1...v0.10.2) (2026-12-01)
 
 
