@@ -614,6 +614,8 @@ function bootAjaxRecipeListing(parts: {
   let retryAction: (() => void) | null = null;
   let searchTimer: number | undefined;
 
+  const searchTermFromUrl = (url: URL): string =>
+    url.searchParams.get("s")?.trim() ?? "";
   const queryKey = (url: URL): string => {
     const copy = new URL(url);
     copy.searchParams.delete("view");
@@ -633,8 +635,9 @@ function bootAjaxRecipeListing(parts: {
 
   const apiUrl = (url: URL, page: number): URL => {
     const request = new URL(endpoint);
+    const searchTerm = searchTermFromUrl(url);
+    if (searchTerm) request.searchParams.append("s", searchTerm);
     for (const key of [
-      "s",
       "course",
       "cuisine",
       "occasion",
@@ -670,7 +673,6 @@ function bootAjaxRecipeListing(parts: {
   };
 
   const syncForm = (): void => {
-    if (search) search.value = currentUrl.searchParams.get("s") ?? "";
     for (const select of form.querySelectorAll<HTMLSelectElement>(
       "select[name]:not([multiple])",
     )) {
@@ -892,7 +894,7 @@ function bootAjaxRecipeListing(parts: {
     currentUrl = url;
     currentQueryKey = queryKey(url);
     syncForm();
-    const searchTerm = currentUrl.searchParams.get("s")?.trim() ?? "";
+    const searchTerm = searchTermFromUrl(currentUrl);
     if (searchSummary) {
       searchSummary.hidden = searchTerm === "";
       searchSummary.textContent = searchTerm
@@ -946,24 +948,28 @@ function bootAjaxRecipeListing(parts: {
     const link = event.target.closest<HTMLAnchorElement>("a[href]");
     if (!link) return;
     event.preventDefault();
-    applyUrl(new URL(link.href), true);
+    window.clearTimeout(searchTimer);
+    const url = new URL(link.href);
+    const draft = search?.value.trim();
+    if (draft !== undefined && draft !== searchTermFromUrl(url)) {
+      url.pathname = new URL(form.action).pathname;
+      url.searchParams.delete("page");
+      url.searchParams.delete("paged");
+      if (draft) url.searchParams.set("s", draft);
+      else url.searchParams.delete("s");
+    }
+    applyUrl(url, true);
   });
   const scheduleSearch = (): void => {
     window.clearTimeout(searchTimer);
-    if (controller) {
-      requestId += 1;
-      controller.abort();
-      controller = null;
-      loadingMore = false;
-      results.removeAttribute("aria-busy");
-    }
-    pagination.hidden = true;
-    status.textContent = "Searching recipes…";
+    if (!search || search.value.trim() === searchTermFromUrl(currentUrl))
+      return;
     searchTimer = window.setTimeout(() => form.requestSubmit(), 300);
   };
   let composing = false;
   search?.addEventListener("compositionstart", () => {
     composing = true;
+    window.clearTimeout(searchTimer);
   });
   search?.addEventListener("compositionend", () => {
     composing = false;
@@ -974,7 +980,10 @@ function bootAjaxRecipeListing(parts: {
   });
   window.addEventListener("popstate", () => {
     window.clearTimeout(searchTimer);
-    applyUrl(new URL(window.location.href), false);
+    const url = new URL(window.location.href);
+    const searchTerm = url.searchParams.get("s") ?? "";
+    if (search && search.value !== searchTerm) search.value = searchTerm;
+    applyUrl(url, false);
   });
   nextLink.addEventListener("click", (event) => {
     if (
