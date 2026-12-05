@@ -4,6 +4,14 @@ All notable changes to the backend, theme, plugin, and private Firefox extension
 are documented here. These components share one version and must be used from
 the same release tag.
 
+## [0.10.4](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.3...v0.10.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **theme:** preserve spaces in live recipe search ([7accced](https://github.com/drewnorman/mae-storm-eats/commit/7accced52d12c850443388d847725952dd1b5771))
+* **theme:** preserve spaces in live recipe search ([74dd6fa](https://github.com/drewnorman/mae-storm-eats/commit/74dd6fa43118ae05561c563e72a76f5cca7585d2))
+
 ## [0.10.3](https://github.com/drewnorman/mae-storm-eats/compare/v0.10.2...v0.10.3) (2026-12-01)
 
 
